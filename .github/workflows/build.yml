@@ -14,9 +14,9 @@ jobs:
           - name: Windows
             os: windows-latest
           - name: macOS
-            os: macos-latest
+            os: macos-15-intel   # arm64 macOS runners often go unassigned (capacity)
           - name: iOS
-            os: macos-latest
+            os: macos-15-intel
             target: iOS
           - name: Android32
             os: ubuntu-latest
@@ -26,9 +26,31 @@ jobs:
             target: Android64
     name: ${{ matrix.config.name }}
     runs-on: ${{ matrix.config.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      # Geode's CMake downloads CPM.cmake from GitHub releases; that request sometimes fails on CI.
+      # Pre-seed it (with retries) into the CPM source cache used by build-geode-mod.
+      - name: Pre-download CPM.cmake
+        shell: bash
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/cpm-cache/cpm"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 \
+            -o "$GITHUB_WORKSPACE/cpm-cache/cpm/CPM_0.42.1.cmake" \
+            https://github.com/cpm-cmake/CPM.cmake/releases/download/v0.42.1/CPM.cmake
+
       - name: Build the mod
+        id: build1
+        continue-on-error: true
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          combine: true
+          target: ${{ matrix.config.target }}
+
+      # one retry for transient network failures (dependency downloads)
+      - name: Build the mod (retry)
+        if: steps.build1.outcome == 'failure'
         uses: geode-sdk/build-geode-mod@main
         with:
           combine: true
@@ -38,6 +60,7 @@ jobs:
     name: Package builds
     runs-on: ubuntu-latest
     needs: ["build"]
+    if: ${{ !cancelled() }}   # package whatever platforms succeeded
     steps:
       - uses: geode-sdk/build-geode-mod/combine@main
         id: build
