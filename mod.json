@@ -1,0 +1,83 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "neforus.completion-clipper",
+	"name": "Completion Clipper",
+	"version": "v1.0.5",
+	"developer": "Neforus",
+	"description": "Auto-saves an OBS Replay Buffer clip of every level completion, sized to the level, with list-guideline presets.",
+	"tags": ["utility", "recording"],
+	"settings": {
+		"title-connection": { "type": "title", "name": "OBS Connection" },
+		"enabled": { "type": "bool", "name": "Enabled", "default": true },
+		"auto-connect": { "type": "bool", "name": "Auto-connect on launch", "default": true },
+		"obs-host": { "type": "string", "name": "Host", "description": "OBS machine address. 127.0.0.1 when OBS runs on this PC.", "default": "127.0.0.1" },
+		"obs-port": { "type": "int", "name": "Port", "description": "OBS > Tools > WebSocket Server Settings.", "default": 4455, "min": 1, "max": 65535, "control": { "arrows": false, "slider": false } },
+		"obs-password": { "type": "string", "name": "Password", "description": "WebSocket server password. Empty if authentication is disabled.", "default": "" },
+
+		"launch-obs": {
+			"type": "string", "name": "Launch OBS",
+			"description": "Start OBS (minimized, Replay Buffer on) when it isn't running. Windows/macOS only.",
+			"default": "Ask on level screen",
+			"one-of": ["Off", "Ask on level screen", "Auto on level screen", "On game launch"]
+		},
+		"obs-path": { "type": "string", "name": "OBS path", "description": "Empty = auto-detect. obs64.exe or the OBS install folder.", "default": "" },
+		"obs-launch-profile": { "type": "string", "name": "OBS launch profile", "description": "OBS profile name to launch with. Empty = last used.", "default": "" },
+
+		"title-preset": { "type": "title", "name": "Preset" },
+		"preset": {
+			"type": "string", "name": "Preset",
+			"description": "Pointercrate: guideline-checked timing + OBS compliance checks.\nCustom: uses the Timing settings below.\nUser preset: loads 'User preset ID' from presets.json in this mod's config folder.",
+			"default": "Pointercrate",
+			"one-of": ["Pointercrate", "Custom", "User preset"]
+		},
+		"user-preset-id": { "type": "string", "name": "User preset ID", "description": "id field of an entry in config/presets.json.", "default": "my-list" },
+		"skip-practice": { "type": "bool", "name": "Don't save practice runs", "description": "Never save a clip when the level is completed in practice mode (overrides the preset and 'Save non-compliant runs').", "default": true },
+		"skip-startpos": { "type": "bool", "name": "Don't save start position runs", "description": "Never save a clip when the run began from a start position (overrides the preset and 'Save non-compliant runs').", "default": true },
+		"save-noncompliant": { "type": "bool", "name": "Save non-compliant runs", "description": "Save completions the preset rejects (start pos, practice from checkpoint). Tagged [NC].", "default": false },
+
+		"title-timing": { "type": "title", "name": "Timing (Custom preset)" },
+		"preroll-sec": { "type": "float", "name": "Pre-roll (s)", "description": "Footage kept before the attempt starts.", "default": 5.0, "min": 0.0, "max": 120.0 },
+		"include-previous-death": { "type": "bool", "name": "Include previous death", "description": "Extend pre-roll back to the death before the run.", "default": false },
+		"postroll-ratio": { "type": "float", "name": "Post-roll ratio", "description": "Post-roll = level length x ratio, clamped to min/max.", "default": 0.10, "min": 0.0, "max": 1.0 },
+		"postroll-min-sec": { "type": "float", "name": "Post-roll min (s)", "default": 8.0, "min": 0.0, "max": 300.0 },
+		"postroll-max-sec": { "type": "float", "name": "Post-roll max (s)", "default": 45.0, "min": 0.0, "max": 600.0 },
+		"wait-for-endscreen": { "type": "bool", "name": "Wait for endscreen", "description": "Delay the save until the endscreen has been visible for the hold time.", "default": true },
+		"endscreen-hold-sec": { "type": "float", "name": "Endscreen hold (s)", "default": 4.0, "min": 0.0, "max": 120.0 },
+
+		"save-trigger": {
+			"type": "string", "name": "Save clip",
+			"description": "After leaving level: waits until you exit or restart, then keeps recording 'After-exit time' (captures the level page / stats).\nAfter post-roll: saves once post-roll + endscreen hold are done.",
+			"default": "After leaving level",
+			"one-of": ["After leaving level", "After post-roll"]
+		},
+		"post-exit-sec": { "type": "float", "name": "After-exit time (s)", "description": "Recording kept after leaving the endscreen.", "default": 12.0, "min": 0.0, "max": 300.0 },
+		"popup-hold-sec": { "type": "float", "name": "Popup hold (s)", "description": "Minimum recording after any popup opens post-completion (level stats 'i').", "default": 6.0, "min": 0.0, "max": 120.0 },
+		"max-wait-sec": { "type": "int", "name": "Max wait after completion (s)", "description": "Save anyway after this long.", "default": 300, "min": 10, "max": 3600 },
+
+		"title-buffer": { "type": "title", "name": "Buffer Sizing" },
+		"manage-buffer": { "type": "bool", "name": "Auto-size replay buffer", "description": "Set OBS Replay Buffer length/memory on level entry (restarts the buffer only when the size changes).", "default": true },
+		"auto-start-buffer": { "type": "bool", "name": "Auto-start replay buffer", "default": true },
+		"shrink-buffer": { "type": "bool", "name": "Shrink buffer for short levels", "description": "Off: buffer only grows (fewer restarts).", "default": true },
+		"safety-margin-pct": { "type": "float", "name": "Length safety margin (%)", "default": 15.0, "min": 0.0, "max": 200.0 },
+		"pause-allowance-sec": { "type": "float", "name": "Pause allowance (s)", "description": "Wall-clock slack for pauses/lag during the run.", "default": 60.0, "min": 0.0, "max": 3600.0 },
+		"fallback-xl-sec": { "type": "int", "name": "XL fallback length (s)", "description": "Used for XL levels with no measured or verified length.", "default": 300, "min": 120, "max": 7200 },
+		"fallback-platformer-sec": { "type": "int", "name": "Platformer fallback length (s)", "default": 900, "min": 30, "max": 21600 },
+		"max-buffer-sec": { "type": "int", "name": "Max buffer (s)", "default": 3600, "min": 30, "max": 21600 },
+		"bitrate-mbps": { "type": "float", "name": "Recording bitrate (Mbps)", "description": "Used to size buffer memory (RecRBSize).", "default": 50.0, "min": 1.0, "max": 1000.0 },
+
+		"title-output": { "type": "title", "name": "Output" },
+		"output-mp4": { "type": "bool", "name": "Also save .mp4", "description": "Turns on OBS 'Automatically remux to mp4': each clip is saved as .mkv and .mp4.", "default": true },
+		"rename-clips": { "type": "bool", "name": "Rename clips", "description": "Only works when OBS runs on this machine.", "default": true },
+		"filename-template": { "type": "string", "name": "Filename template", "description": "Tokens: {level} {id} {date} {time} {attempts} {duration} {preset} {tag}", "default": "{level} ({id}) {date} {time} - {attempts} att{tag}" },
+		"write-sidecar": { "type": "bool", "name": "Write metadata .json", "description": "Run/compliance metadata next to the clip.", "default": true },
+		"notifications": { "type": "bool", "name": "Notifications", "default": true },
+		"toast-position": { "type": "string", "name": "Notification position", "default": "Top right", "one-of": ["Top right", "Top left", "Bottom right", "Bottom left"] },
+		"toast-scale": { "type": "float", "name": "Notification scale", "default": 1.0, "min": 0.5, "max": 2.0 }
+	}
+}
