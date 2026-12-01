@@ -9,7 +9,7 @@ Geode mod for Geometry Dash. Saves an OBS **Replay Buffer** clip of every level 
 | OBS | 28+ (obs-websocket v5 built in) |
 
 ## Download
-[Releases](../../releases): pick the `.geode` matching your GD version → `<GD folder>/geode/mods/`.
+[`dist/`](dist) (or Releases): pick the `.geode` matching your GD version → `<GD folder>/geode/mods/`.
 
 ## OBS setup
 1. Tools > WebSocket Server Settings: enable; copy port + password into mod settings.
