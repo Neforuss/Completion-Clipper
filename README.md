@@ -9,7 +9,14 @@ Geode mod for Geometry Dash. Saves an OBS **Replay Buffer** clip of every level 
 | OBS | 28+ (obs-websocket v5 built in) |
 
 ## Download
-[`dist/`](dist) (or Releases): pick the `.geode` matching your GD version → `<GD folder>/geode/mods/`.
+**Latest: [v1.0.5](https://github.com/Neforuss/completion-clipper/releases/latest)** · [all releases](https://github.com/Neforuss/completion-clipper/releases)
+
+| GD version | Geode | File |
+|---|---|---|
+| 2.2081 | 5.11.2 | [**Download**](https://github.com/Neforuss/completion-clipper/releases/download/v1.0.5/neforus.completion-clipper-v1.0.5-gd2.2081.geode) |
+| 2.2091 | 6.1.0 | [**Download**](https://github.com/Neforuss/completion-clipper/releases/download/v1.0.5/neforus.completion-clipper-v1.0.5-gd2.2091.geode) |
+
+Put the file in `<GD folder>/geode/mods/` (remove any older copy first). Each file contains Windows + Android builds.
 
 ## OBS setup
 1. Tools > WebSocket Server Settings: enable; copy port + password into mod settings.

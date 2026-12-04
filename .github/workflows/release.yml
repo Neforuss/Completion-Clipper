@@ -1,0 +1,61 @@
+name: Release
+
+# Creates a GitHub Release for the version in mod.json, attaching the .geode files in dist/.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "dist/**"
+      - "mod.json"
+      - ".github/workflows/release.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          VER=$(jq -r .version mod.json)
+          NAME=$(jq -r .name mod.json)
+          ID=$(jq -r .id mod.json)
+          shopt -s nullglob
+          FILES=(dist/*"$VER"*.geode)
+          [ ${#FILES[@]} -gt 0 ] || { echo "No dist/*$VER*.geode files"; exit 1; }
+          {
+            echo "## Download"
+            echo
+            echo "Pick the file for your Geometry Dash version and put it in \`<GD folder>/geode/mods/\`. Remove any older \`$ID\` file first."
+            echo
+            echo "| GD version | Geode | File |"
+            echo "|---|---|---|"
+            for f in "${FILES[@]}"; do
+              b=$(basename "$f")
+              case "$b" in
+                *gd2.2081*) gd="2.2081"; geode="5.11.2" ;;
+                *gd2.209*)  gd="2.2091"; geode="6.1.0" ;;
+                *)          gd="?"; geode="?" ;;
+              esac
+              echo "| $gd | $geode | [$b](https://github.com/${GITHUB_REPOSITORY}/releases/download/$VER/$b) |"
+            done
+            echo
+            echo "Platforms in each file: Windows, Android (32/64-bit)."
+            echo
+            echo "## Changes"
+            echo
+            awk 'NR==1 && /^# /{next} /^# /{exit} {print}' changelog.md
+          } > notes.md
+          if gh release view "$VER" >/dev/null 2>&1; then
+            gh release upload "$VER" "${FILES[@]}" --clobber
+            gh release edit "$VER" --notes-file notes.md --title "$NAME $VER" --latest
+          else
+            gh release create "$VER" "${FILES[@]}" --target "$GITHUB_SHA" --title "$NAME $VER" --notes-file notes.md --latest
+          fi
