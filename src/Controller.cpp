@@ -92,6 +92,11 @@ namespace cc {
 
     void Controller::onObsReady() {
         this->applyRemuxSetting();
+        obs().request("GetVideoSettings", [this](bool ok, matjson::Value const& d, std::string const&) {
+            if (!ok) return;
+            double num = d["fpsNumerator"].asDouble().unwrapOr(0), den = d["fpsDenominator"].asDouble().unwrapOr(1);
+            if (num > 0 && den > 0) m_videoFps = num / den;
+        });
         m_lastCheckAt = -1e9;
         m_bufferSecActual = 0;
         if (m_inLevel && sBool("enabled")) {
@@ -504,6 +509,10 @@ namespace cc {
             return;
         }
 
+        p.attemptStartAt = m_attempt.startAt;
+        if (m_lastDeathAt > 0 && m_lastDeathAt < m_attempt.startAt && m_attempt.startAt - m_lastDeathAt < 60) {
+            p.prevDeathAt = m_lastDeathAt;
+        }
         p.clipStart = m_attempt.startAt - m_preset.prerollSec;
         if (m_preset.includePreviousDeath && m_lastDeathAt > 0 && m_lastDeathAt < m_attempt.startAt &&
             m_attempt.startAt - m_lastDeathAt < 30) {
@@ -582,6 +591,7 @@ namespace cc {
         meta.run = *m_pending;
         meta.bufferSecAtSave = m_bufferSecActual;
         meta.savedAt = nowSec();
+        meta.fps = m_videoFps;
         m_pending.reset();
 
         double span = meta.savedAt - meta.run.clipStart;
@@ -693,7 +703,57 @@ namespace cc {
             else file = target;
         }
 
+        // ---- chapters ----
+        std::vector<Chapter> chapters;
+        double clipDuration = 0;
+        if (local && sBool("chapters")) {
+            std::optional<double> dur;
+            if (mp4) dur = mp4Duration(*mp4);
+            if (!dur) dur = mkvDuration(file);
+            clipDuration = dur ? *dur : static_cast<double>(meta.bufferSecAtSave);
+            if (!dur) meta.run.issues.push_back("Clip length not readable: chapter times estimated from buffer length");
+            auto add = [&](double at, char const* title) {
+                if (at <= 0) return;
+                double off = clipDuration - (meta.savedAt - at);
+                if (off >= 0 && off <= clipDuration) chapters.push_back({off, title});
+            };
+            add(meta.run.prevDeathAt, "Previous death");
+            add(meta.run.attemptStartAt, "Attempt start");
+            add(meta.run.completeAt, "Completion (100%)");
+            add(meta.run.endscreenAt, "Endscreen");
+            add(meta.run.popupAt, "Popup (level stats)");
+            add(meta.run.exitAt, "Left level");
+            std::stable_sort(chapters.begin(), chapters.end(), [](Chapter const& a, Chapter const& b) { return a.sec < b.sec; });
+
+            if (!chapters.empty()) {
+                std::string err;
+                if (mp4 && !writeMp4Chapters(*mp4, chapters, err)) log::warn("MP4 chapters failed: {}", err);
+                if (!mp4 && file.extension() == ".mp4" && !writeMp4Chapters(file, chapters, err)) log::warn("MP4 chapters failed: {}", err);
+                if (sBool("chapter-txt")) {
+                    auto txt = file;
+                    txt.replace_extension(".chapters.txt");
+                    std::ofstream(txt, std::ios::binary) << chaptersTxt(chapters);
+                }
+                if (sBool("chapter-edl")) {
+                    auto edl = file;
+                    edl.replace_extension(".edl");
+                    std::ofstream(edl, std::ios::binary) << chaptersEdl(chapters, meta.level.name, meta.fps);
+                }
+                auto ffmpeg = sStr("ffmpeg-path");
+                if (!ffmpeg.empty() && file.extension() == ".mkv") {
+                    embedMkvChaptersAsync(ffmpeg, file, chapters, clipDuration, [](bool ok, std::string msg) {
+                        if (ok) log::info("MKV chapters embedded");
+                        else notify("MKV chapters failed: " + msg, NotificationIcon::Warning, 4.f);
+                    });
+                }
+            }
+        }
+
         if (local && sBool("write-sidecar")) {
+            auto chapterJson = matjson::Value::array();
+            for (auto const& c : chapters) {
+                chapterJson.push(matjson::makeObject({{"title", c.title}, {"sec", c.sec}, {"time", fmtClock(c.sec, true)}}));
+            }
             auto issues = matjson::Value::array();
             for (auto const& i : meta.run.issues) issues.push(i);
             auto clips = matjson::Value::array();
@@ -719,6 +779,8 @@ namespace cc {
                 {"preRollSec", meta.run.completeAt - meta.run.wallSec - meta.run.clipStart},
                 {"postRollSec", meta.savedAt - meta.run.completeAt},
                 {"endscreenShown", meta.run.endscreenAt > 0},
+                {"clipDurationSec", clipDuration},
+                {"chapters", chapterJson},
                 {"gdVersion", Loader::get()->getGameVersion()},
                 {"modVersion", Mod::get()->getVersion().toVString()},
             });

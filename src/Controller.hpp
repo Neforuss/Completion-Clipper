@@ -1,4 +1,5 @@
 #pragma once
+#include "Chapters.hpp"
 #include "Preset.hpp"
 #include <cstdint>
 #include <deque>
@@ -62,6 +63,8 @@ namespace cc {
             double endscreenAt = 0;
             double exitAt = 0;   // player left the endscreen (quit / restart)
             double popupAt = 0;  // last popup opened after completion (level stats etc.)
+            double attemptStartAt = 0;
+            double prevDeathAt = 0; // death right before the run (0 = none)
             double gameplaySec = 0;
             double wallSec = 0;
             double postSec = 0;
@@ -77,6 +80,7 @@ namespace cc {
             Pending run;
             int bufferSecAtSave = 0;
             double savedAt = 0;
+            double fps = 60;
             std::string baseName;
         };
 
@@ -107,6 +111,7 @@ namespace cc {
         int m_bufferSecActual = 0;      // RecRBTime currently applied in OBS
         bool m_bufferActive = false;
         bool m_inLevel = false;
+        double m_videoFps = 60;
         double m_lastCheckAt = -1e9;
         std::vector<std::string> m_obsIssues;
         std::deque<SaveMeta> m_awaitingSaved;

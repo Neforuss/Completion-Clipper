@@ -9,12 +9,12 @@ Geode mod for Geometry Dash. Saves an OBS **Replay Buffer** clip of every level 
 | OBS | 28+ (obs-websocket v5 built in) |
 
 ## Download
-**Latest: [v1.0.5](https://github.com/Neforuss/completion-clipper/releases/latest)** · [all releases](https://github.com/Neforuss/completion-clipper/releases)
+**Latest: [v1.0.6](https://github.com/Neforuss/completion-clipper/releases/latest)** · [all releases](https://github.com/Neforuss/completion-clipper/releases)
 
 | GD version | Geode | File |
 |---|---|---|
-| 2.2081 | 5.11.2 | [**Download**](https://github.com/Neforuss/completion-clipper/releases/download/v1.0.5/neforus.completion-clipper-v1.0.5-gd2.2081.geode) |
-| 2.2091 | 6.1.0 | [**Download**](https://github.com/Neforuss/completion-clipper/releases/download/v1.0.5/neforus.completion-clipper-v1.0.5-gd2.2091.geode) |
+| 2.2081 | 5.11.2 | [**Download**](https://github.com/Neforuss/completion-clipper/releases/download/v1.0.6/neforus.completion-clipper-v1.0.6-gd2.2081.geode) |
+| 2.2091 | 6.1.0 | [**Download**](https://github.com/Neforuss/completion-clipper/releases/download/v1.0.6/neforus.completion-clipper-v1.0.6-gd2.2091.geode) |
 
 Put the file in `<GD folder>/geode/mods/` (remove any older copy first). Each file contains Windows + Android builds.
 
@@ -31,7 +31,21 @@ Put the file in `<GD folder>/geode/mods/` (remove any older copy first). Each fi
 - Pointercrate preset: full-run checks, endscreen hold, OBS checks (>=30 FPS, mp4/mov/mkv, isolated mic track), 2-player handcam warning.
 - User presets for other lists: `geode/config/neforus.completion-clipper/presets.json`.
 - Skip practice-mode and start-position runs (settings).
+- Chapter markers for editors/auditors (see below).
 - Wrapped, stacked notifications.
+
+## Chapter markers
+Marked in each clip: Previous death · Attempt start · Completion (100%) · Endscreen · Popup (level stats) · Left level.
+
+| Output | Use |
+|---|---|
+| Chapters inside `.mp4` | VLC (Playback > Chapter), mpv, MPC-HC, ffprobe |
+| `<clip>.chapters.txt` | YouTube-style timestamps (`0:05 Attempt start`) |
+| `<clip>.edl` | DaVinci Resolve: Timeline > Import > Timeline Markers from EDL (timeline start 01:00:00:00) |
+| `<clip>.json` | `chapters` list + `clipDurationSec` |
+| Chapters inside `.mkv` | Optional: set *FFmpeg path* (Windows/macOS) |
+
+Times are computed from the clip length read from the saved file (≈ ±0.3 s).
 
 ## Buffer sizing
 ```

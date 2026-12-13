@@ -1,3 +1,9 @@
+# v1.0.6
+- Chapter markers: previous death, attempt start, completion, endscreen, popup, level exit.
+- Chapters embedded in the .mp4 (VLC, mpv, MPC-HC, ffprobe); optional .mkv via FFmpeg path setting.
+- Also writes <clip>.chapters.txt (YouTube timestamps) and <clip>.edl (DaVinci Resolve markers); chapters + clip length in the .json.
+- Chapter times use the clip length read from the saved file.
+
 # v1.0.5
 - Clip keeps recording after you leave the endscreen ("After-exit time", default 12 s) to capture the level page / stats.
 - "Save clip" trigger: After leaving level (default) / After post-roll.
